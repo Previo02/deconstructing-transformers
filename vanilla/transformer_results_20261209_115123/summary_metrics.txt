@@ -1,0 +1,7 @@
+--- Risultati Finali della Cross-Validation ---
+RMSE Globale: 38188.5781
+MAE Globale: 32760.3496
+MSE Medio (dai fold): 1458367360.0000
+RMSE Medio (dai fold): 38188.5781
+MAE Medio (dai fold): 32760.3496
+Errore relativo medio: 24.05%

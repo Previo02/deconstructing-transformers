@@ -8,7 +8,7 @@ from src.modules import EncoderModule, DecoderModule, Output
 from typing import Optional, List, Any
 
 class TransformerLikeModel(nn.Module):
-  def __init__(self, embed_size: int, encoder_size: int = 6, decoder_size: int = 6, input_size: int = 1, hidden_ff_size_enc: Optional[int] = None, hidden_ff_size_dec: Optional[int] = None, num_head_enc: int = 8, num_head_dec_1: int = 8, num_head_dec_2: int = 8,
+  def __init__(self, embed_size: int, ff_multiplicator: int, encoder_size: int = 6, decoder_size: int = 6, input_size: int = 1, hidden_ff_size_enc: Optional[int] = None, hidden_ff_size_dec: Optional[int] = None, num_head_enc: int = 8, num_head_dec_1: int = 8, num_head_dec_2: int = 8,
                 positional_embedding_method: str = "learnable", max_seq_length: int = 120, cls_token_method: str = "learnable", output_len: int = 6, seca: Optional[ScalarExpansionContractiveAutoencoder] = None, dropout: float = 0.0,
                 enc_use_addnorm: List[bool] = [True, True], use_pe: bool = True, use_out: bool = True):
     super(TransformerLikeModel, self).__init__()
@@ -31,7 +31,7 @@ class TransformerLikeModel(nn.Module):
     self.decoder = nn.Sequential(*[
         DecoderModule(embed_size, num_head_dec_1, num_head_dec_2, self.hidden_ff_size_dec, dropout=dropout) for _ in range(decoder_size)
     ])
-    self.output = Output(embed_size, hidden_dim=embed_size*2)
+    self.output = Output(embed_size, hidden_dim=embed_size * ff_multiplicator)
 
   def single_forward(self, input: tuple[torch.Tensor, torch.Tensor]):
     """From the raw input X and the already generated Y, get next element (UNDECODED).

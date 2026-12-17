@@ -1,10 +1,9 @@
 import torch
 import numpy as np
-import pandas as pd
 from torch.utils.data import DataLoader, TensorDataset
 
-from typing import List, Tuple, Dict
-from enum import Enum 
+from typing import Tuple
+from enum import Enum
 import matplotlib.pyplot as plt
 import seaborn as sns
 
@@ -13,7 +12,7 @@ from src.train import train_transformer_model
 from src.plot_utils import (
     reconstruct_from_deltas,
     flatten_prediction_windows,
-    plot_forecast_window,
+    #plot_forecast_window,
     plot_series_with_predictions,
 )
 
@@ -47,7 +46,7 @@ class Normalization(Enum):
             return (log_series - self._min_val) / (self._max_val - self._min_val)
         else:
             raise ValueError("Unknown normalization method")
-        
+
     def convert(self, value: float) -> float:
         if self == Normalization.RAW:
             return value
@@ -64,7 +63,7 @@ class Normalization(Enum):
 
 def get_airline_passenger_data() -> np.ndarray:
     """Load and preprocess the airline passenger dataset."""
-    flights = sns.load_dataset('flights')      
+    flights = sns.load_dataset('flights')
     series = flights.pivot(index='year', columns='month', values='passengers')
     series = series.values.flatten()
     return series
@@ -101,7 +100,7 @@ def main():
     ENCODER_SIZE = 1
     DECODER_SIZE = 1
     SEQUENCE_LENGTH = 12
-    PREDICTION_LENGTH = 2
+    PREDICTION_LENGTH = 1
     EPOCHS = 400
     BATCH_SIZE = 16
     DROPOUT = 0.00
@@ -144,7 +143,8 @@ def main():
         num_head_dec_1=NUM_HEADS,
         num_head_dec_2=NUM_HEADS,
         dropout=DROPOUT,
-        max_seq_length=SEQUENCE_LENGTH
+        max_seq_length=SEQUENCE_LENGTH,
+        ff_multiplicator=1
     )
 
     print("Number of trainable parameters: ", sum(p.numel() for p in model.parameters() if p.requires_grad))
@@ -157,11 +157,15 @@ def main():
         train_data_loader=train_loader, 
         test_data_loader=test_loader,
         pretrain_seca=True,
-        delta=DELTA
+        delta=DELTA,
+        weight_decay= 0.04349538388049385,
+        gamma= 0.9461487353855267,
+        step_size= 175
     )
     
     model.eval()
     with torch.no_grad():
+        """
         X_plot, y_plot = next(iter(test_loader))
         pred_plot = model.forward(X_plot)
         
@@ -169,7 +173,6 @@ def main():
         y_np = y_plot[0].squeeze().numpy()
         pred_np = pred_plot[0].squeeze().cpu().numpy()
 
-        """
         plot_forecast_window(X_np, y_np, pred_np, delta=DELTA, ax=axes[1])
         axes[1].set_title('Forecast in Testing')
         axes[1].legend()
@@ -199,6 +202,18 @@ def main():
                 prediction_series = np.full(len(original_series), np.nan)
                 if flat_preds.size > 0:
                     prediction_series[SEQUENCE_LENGTH:SEQUENCE_LENGTH+len(flat_preds)] = flat_preds
+
+            print("\n========== FORECAST RESULTS ==========")
+            print(f"{'Index':>5} {'Original':>12} {'Predicted':>12} {'Split':>10}")
+            train_size = int(TRAIN_PERCENTAGE * len(original_series))
+            for i in range(SEQUENCE_LENGTH, len(original_series)):
+                original = original_series[i]
+                predicted = prediction_series[i]
+                split = "TRAIN" if i < train_size else "TEST"
+                if np.isnan(predicted):
+                    print(f"{i:5d} {original:12.4f} {'---':>12} {split:>10}")
+                else:
+                    print(f"{i:5d} {original:12.4f} {predicted:12.4f} {split:>10}")
 
             plot_series_with_predictions(original_series, prediction_series, train_percentage=TRAIN_PERCENTAGE, ax=axes)
             axes.set_title('Original vs Predicted Series')

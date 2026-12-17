@@ -224,7 +224,7 @@ def main() -> None:
     print("\nGrouped results by trend:")
     print(grouped.to_string(index=False, float_format=lambda x: f"{x:.6f}"))
 
-    output_path = "results/seasonality_grouped_results.csv"
+    output_path = "seasonality_grouped_results.csv"
     grouped.to_csv(output_path, index=False)
     print(f"\nSaved grouped results to: {output_path}")
 

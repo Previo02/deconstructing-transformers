@@ -13,7 +13,7 @@ from src.train import train_transformer_model
 
 def create_restaurant_datasets(Xtrain_length: int = 12, Ytrain_length: int = 4) -> Tuple[TensorDataset, np.ndarray]:
     timeseries = pd.read_csv("ristorantiGTrend.csv",usecols=[1]).values
-    timeseries = timeseries[:36]
+    timeseries = timeseries[:35]
     min_val = np.min(timeseries)
     max_val = np.max(timeseries)
     timeseries = (timeseries - min_val) / (max_val - min_val)
@@ -36,15 +36,15 @@ def main():
     EMBED_SIZE    = 4
     ENCODER_SIZE  = 1
     DECODER_SIZE  = 1
-    BATCH_SIZE    = 16
+    BATCH_SIZE    = 2
     XTRAIN_LENGTH = 7
-    YTRAIN_LENGTH = 1
+    YTRAIN_LENGTH = 7
     SEASONALITY   = 7
-    DROPOUT       = 0.00
-    nEpochs       = 150
+    DROPOUT       = 0.001
+    nEpochs       = 500
     DELTA         = False
     
-    torch.manual_seed(995)
+    torch.manual_seed(42)
 
     datasets, original_series = create_restaurant_datasets(
         Xtrain_length = XTRAIN_LENGTH,
@@ -59,12 +59,30 @@ def main():
     plt.show()
 
     loss_results = []
-    
-    train_size    = int(len(datasets)-SEASONALITY)
+
+    train_indices = [
+        i for i in range(len(datasets))
+        if i + XTRAIN_LENGTH + YTRAIN_LENGTH <= 28
+    ]
+    test_indices = [21]
+    train_dataset = torch.utils.data.Subset(datasets, train_indices)
+    test_dataset = torch.utils.data.Subset(datasets, test_indices)
+    train_loader = DataLoader(
+        train_dataset,
+        batch_size=BATCH_SIZE,
+        shuffle=True
+    )
+    test_loader = DataLoader(
+        test_dataset,
+        batch_size=1,
+        shuffle=False
+    )
+
+    """train_size    = int(len(datasets)-SEASONALITY)
     train_dataset = torch.utils.data.Subset(datasets, range(0, train_size))
     test_dataset  = torch.utils.data.Subset(datasets, range(train_size, len(datasets)))
     train_loader = DataLoader(train_dataset, batch_size=BATCH_SIZE, shuffle=True)
-    test_loader  = DataLoader(test_dataset, batch_size=BATCH_SIZE, shuffle=True)
+    test_loader  = DataLoader(test_dataset, batch_size=BATCH_SIZE, shuffle=True)"""
 
     model = TransformerLikeModel(
         embed_size   = EMBED_SIZE,
@@ -74,7 +92,8 @@ def main():
         num_head_enc = NUM_HEADS,
         num_head_dec_1=NUM_HEADS,
         num_head_dec_2=NUM_HEADS,
-        dropout       =DROPOUT
+        dropout       =DROPOUT,
+        max_seq_length = XTRAIN_LENGTH
     )
     
     model.eval()
@@ -86,7 +105,7 @@ def main():
     train_loss, test_loss = train_transformer_model(
         model, 
         epochs = nEpochs,
-        teacher_forcing_ratio = 0.00,
+        teacher_forcing_ratio = 0.75,
         verbose = True,
         train_data_loader = train_loader,
         test_data_loader  = test_loader,
@@ -149,7 +168,7 @@ def main():
         model.eval()
         with torch.no_grad():
             predictions = []
-            for i in range(0, len(original_series) - XTRAIN_LENGTH, YTRAIN_LENGTH):
+            for i in range(0, len(original_series) - XTRAIN_LENGTH - YTRAIN_LENGTH + 1, YTRAIN_LENGTH):
                 input_seq = torch.tensor(original_series[i:i + XTRAIN_LENGTH].reshape(-1, 1), dtype=torch.float32).unsqueeze(0)
                 pred = model.forward(input_seq).squeeze().numpy()
                 pred = np.atleast_1d(pred)

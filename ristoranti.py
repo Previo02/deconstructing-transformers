@@ -3,7 +3,7 @@ import numpy as np
 import torch
 from torch.utils.data import Dataset, DataLoader
 from src.model import TransformerLikeModel
-from src.train import train_transformer_model
+#from src.train import train_transformer_model
 
 import matplotlib.pyplot as plt
 

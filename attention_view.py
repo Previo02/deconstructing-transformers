@@ -242,12 +242,13 @@ def main():
         num_head_enc=NUM_HEADS,
         output_len=PREDICTION_LENGTH,
         max_seq_length=SEQUENCE_LENGTH,
+        ff_multiplicator=2,
     )
 
     df = pd.read_csv('ristorantiGTrend.csv')
     series = df.iloc[:, 1].values.astype(np.float32)
 
-    series = (series - np.min(series)) / (np.max(series) - np.min(series))
+    series = (series - np.min(series)) / (np.max(series) - np.min(series)) # type: ignore
     input_npy = series[:SEQUENCE_LENGTH]
     X = prepare_input(input_npy, seq_len=args.seq_len, input_size=model.input_size, device=device)
 

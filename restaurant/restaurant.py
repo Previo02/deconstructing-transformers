@@ -1,7 +1,11 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 import pandas as pd
 import numpy as np
 import torch
-from torch.utils.data import Dataset, DataLoader
+from torch.utils.data import Dataset, DataLoader, Subset
 from src.model import TransformerLikeModel
 #from src.train import train_transformer_model
 
@@ -39,13 +43,13 @@ class RistorantiDataset(Dataset):
 
 def main():
 
-    df = pd.read_csv('ristorantiGTrend.csv')
+    df = pd.read_csv('restaurant/ristorantiGTrend.csv')
     series = df.iloc[:, 1].values.astype(np.float32)
 
     series = series[:35]
     print("Timesteps: ", len(series))
-    min_val = np.min(series)
-    max_val = np.max(series)
+    min_val = np.min(series) # type: ignore
+    max_val = np.max(series) # type: ignore
     series = (series - min_val) / (max_val - min_val)
 
     dataset = RistorantiDataset(series, SEQUENCE_LENGTH, PREDICTION_LENGTH)
@@ -53,8 +57,8 @@ def main():
     torch.manual_seed(SEED)
 
     split_idx = int(TRAIN_PERCENTAGE * len(dataset))
-    train_set = torch.utils.data.Subset(dataset, range(split_idx))
-    test_set = torch.utils.data.Subset(dataset, range(split_idx, len(dataset)))
+    train_set = Subset(dataset, range(split_idx))
+    test_set = Subset(dataset, range(split_idx, len(dataset)))
     print(f"Train set size: {len(train_set)}, Test set size: {len(test_set)}")
 
     train_loader = DataLoader(train_set, batch_size=BATCH_SIZE, shuffle=True)
@@ -85,7 +89,7 @@ def main():
         early_stopping=EARLY_STOPPING
     )
     """
-    model = TransformerLikeModel.load_model("ristoranti_model.pth", TransformerLikeModel,
+    model = TransformerLikeModel.load_model("restaurant/ristoranti_model.pth", TransformerLikeModel,
         embed_size=EMBED_SIZE,
         encoder_size=ENCODER_SIZE,
         decoder_size=DECODER_SIZE,
@@ -94,7 +98,9 @@ def main():
         num_head_dec_1=NUM_HEADS,
         num_head_dec_2=NUM_HEADS,
         dropout=DROPOUT,
-        max_seq_length=SEQUENCE_LENGTH)
+        max_seq_length=SEQUENCE_LENGTH,
+        ff_multiplicator=2,
+    )
 
     model.eval()
     with torch.no_grad():

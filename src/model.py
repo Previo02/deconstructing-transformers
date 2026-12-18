@@ -8,7 +8,7 @@ from src.modules import EncoderModule, DecoderModule, Output
 from typing import Optional, List, Any
 
 class TransformerLikeModel(nn.Module):
-  def __init__(self, embed_size: int, ff_multiplicator: int, encoder_size: int = 6, decoder_size: int = 6, input_size: int = 1, hidden_ff_size_enc: Optional[int] = None, hidden_ff_size_dec: Optional[int] = None, num_head_enc: int = 8, num_head_dec_1: int = 8, num_head_dec_2: int = 8,
+  def __init__(self, embed_size: int, ff_multiplicator: int = 1, encoder_size: int = 6, decoder_size: int = 6, input_size: int = 1, hidden_ff_size_enc: Optional[int] = None, hidden_ff_size_dec: Optional[int] = None, num_head_enc: int = 8, num_head_dec_1: int = 8, num_head_dec_2: int = 8,
                 positional_embedding_method: str = "learnable", max_seq_length: int = 120, cls_token_method: str = "learnable", output_len: int = 6, seca: Optional[ScalarExpansionContractiveAutoencoder] = None, dropout: float = 0.0,
                 enc_use_addnorm: List[bool] = [True, True], use_pe: bool = True, use_out: bool = True):
     super(TransformerLikeModel, self).__init__()

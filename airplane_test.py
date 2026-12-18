@@ -1,6 +1,6 @@
 import torch
 import numpy as np
-from torch.utils.data import DataLoader, TensorDataset
+from torch.utils.data import DataLoader, TensorDataset, Subset
 
 from typing import Tuple
 from enum import Enum
@@ -127,8 +127,8 @@ def main():
     
     train_size = int(TRAIN_PERCENTAGE * len(datasets))
     print(f"Train size: {train_size}, Test size: {len(datasets) - train_size}")
-    train_dataset = torch.utils.data.Subset(datasets, range(0, train_size))
-    test_dataset = torch.utils.data.Subset(datasets, range(train_size, len(datasets)))
+    train_dataset = Subset(datasets, range(0, train_size))
+    test_dataset = Subset(datasets, range(train_size, len(datasets)))
 
     train_loader = DataLoader(train_dataset, batch_size=BATCH_SIZE, shuffle=True)
     test_loader = DataLoader(test_dataset, batch_size=BATCH_SIZE, shuffle=True)

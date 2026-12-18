@@ -70,7 +70,8 @@ def main():
             num_head_dec_1=NUM_HEADS,
             num_head_dec_2=NUM_HEADS,
             dropout=DROPOUT,
-            max_seq_length=INPUT_LEN
+            max_seq_length=INPUT_LEN,
+            ff_multiplicator=1,
         )
         # print("Number of trainable parameters: ", sum(p.numel() for p in model.parameters() if p.requires_grad))
 
@@ -87,7 +88,11 @@ def main():
             verbose=False, 
             pretrain_seca=True,
             early_stopping=True,
-            early_stopping_patience=5
+            early_stopping_patience=5,
+            #DA MODIFICARE
+            gamma=0.0,
+            step_size=0,
+            weight_decay=0,
         )
 
         end_time = time.time()

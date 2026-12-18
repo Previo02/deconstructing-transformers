@@ -119,14 +119,20 @@ def main():
                 num_head_dec_2=HEADS_NUM,
                 dropout=DROPOUT,
                 encoder_size=2,
-                decoder_size=2
+                decoder_size=2,
+                ff_multiplicator=1,
             )
 
             train_transformer_model(
-                model, EPOCHS + 10 * (idx),
+                model, 
+                epochs=EPOCHS + 10 * (idx),
                 train_data_loader=train_loader,
                 test_data_loader=test_loader,
-                verbose=True, learning_rate=2e-3
+                verbose=True, 
+                learning_rate=2e-3,
+                gamma=0,
+                step_size=0,
+                weight_decay=0,
             )
 
             # Transformer

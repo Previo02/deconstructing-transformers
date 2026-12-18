@@ -41,7 +41,7 @@ def main():
                 num_head_dec_2=NUM_HEADS,
                 encoder_size=ENCODER_SIZE,
                 decoder_size=DECODER_SIZE,
-                dropout=DROPOUT
+                dropout=DROPOUT,
             )
         ),                                   # Single Head Encoder
         (lambda embed_size=EMBED_SIZE, OUTPUT_LEN=OUTPUT_LEN, INPUT_LEN=INPUT_LEN, NUM_HEADS=NUM_HEADS, ENCODER_SIZE=ENCODER_SIZE, DECODER_SIZE=DECODER_SIZE, DROPOUT=DROPOUT: 

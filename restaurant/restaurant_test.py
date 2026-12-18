@@ -1,7 +1,12 @@
 import torch
 import numpy as np
 import pandas as pd
-from torch.utils.data import DataLoader, TensorDataset
+from torch.utils.data import DataLoader, TensorDataset, Subset
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 
 from typing import List, Tuple, Dict
 from enum import Enum 
@@ -12,7 +17,7 @@ from src.model import TransformerLikeModel
 from src.train import train_transformer_model
 
 def create_restaurant_datasets(Xtrain_length: int = 12, Ytrain_length: int = 4) -> Tuple[TensorDataset, np.ndarray]:
-    timeseries = pd.read_csv("ristorantiGTrend.csv",usecols=[1]).values
+    timeseries = pd.read_csv("restaurant/ristorantiGTrend.csv",usecols=[1]).values
     timeseries = timeseries[:35]
     min_val = np.min(timeseries)
     max_val = np.max(timeseries)
@@ -65,8 +70,8 @@ def main():
         if i + XTRAIN_LENGTH + YTRAIN_LENGTH <= 28
     ]
     test_indices = [21]
-    train_dataset = torch.utils.data.Subset(datasets, train_indices)
-    test_dataset = torch.utils.data.Subset(datasets, test_indices)
+    train_dataset = Subset(datasets, train_indices)
+    test_dataset = Subset(datasets, test_indices)
     train_loader = DataLoader(
         train_dataset,
         batch_size=BATCH_SIZE,
@@ -93,7 +98,8 @@ def main():
         num_head_dec_1=NUM_HEADS,
         num_head_dec_2=NUM_HEADS,
         dropout       =DROPOUT,
-        max_seq_length = XTRAIN_LENGTH
+        max_seq_length = XTRAIN_LENGTH,
+        ff_multiplicator=2,
     )
     
     model.eval()
@@ -112,8 +118,11 @@ def main():
         pretrain_seca = True,
         check_losses = True,
         delta = DELTA,
-        early_stopping = False
-        )
+        early_stopping = False,
+        weight_decay=0.04349538388049385,
+        gamma=0.9461487353855267,
+        step_size=175
+    )
     
     loss_results.append({
         'final_train_loss': train_loss,

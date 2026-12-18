@@ -10,10 +10,10 @@ from typing import Tuple
 
 LEARNING_RATE = 1e-4
 
-def train_transformer_model(model: TransformerLikeModel, weight_decay: float, gamma: float, step_size: int, epochs: int, train_data_loader: DataLoader, test_data_loader: DataLoader, verbose: bool = True,
+def train_transformer_model(model: TransformerLikeModel, epochs: int, train_data_loader: DataLoader, test_data_loader: DataLoader, verbose: bool = True,
                 teacher_forcing_ratio: float = 1.0, pretrain_seca: bool = True, check_losses: bool = False, delta: bool = False,
                 early_stopping: bool = False, early_stopping_patience: int = 10, early_stopping_min_delta: float = 1e-4,
-                learning_rate: float = LEARNING_RATE) -> Tuple[float, float]:
+                learning_rate: float = LEARNING_RATE, weight_decay: float= 0.01, gamma: float = 0.5, step_size: int = 50) -> Tuple[float, float]:
 
   device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
   model.to(device)

@@ -1,5 +1,5 @@
 from src.model import TransformerLikeModel
-from ristoranti import RistorantiDataset
+from restaurant.restaurant import RistorantiDataset
 
 import torch
 import pandas as pd
@@ -36,8 +36,8 @@ def main():
 
     series = series[:35]
     print("Timesteps: ", len(series))
-    min_val = np.min(series)
-    max_val = np.max(series)
+    min_val = np.min(series) # type: ignore
+    max_val = np.max(series) # type: ignore
     series = (series - min_val) / (max_val - min_val)
 
     dataset = RistorantiDataset(series, SEQUENCE_LENGTH, PREDICTION_LENGTH)

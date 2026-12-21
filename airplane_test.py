@@ -78,7 +78,9 @@ def create_airline_datasets(sequence_length: int = 12, prediction_length: int = 
 
         :return: A tuple containing the training/testing datasets and the original series
     """
-    original_series = get_airline_passenger_data()
+    #TEST
+    #original_series = get_airline_passenger_data()
+    original_series = 10.0 * np.arange(150, dtype=np.float64)
     original_series = normalization.normalize(original_series)
 
     datasets = []

@@ -16,6 +16,8 @@ from src.plot_utils import (
     plot_series_with_predictions,
 )
 
+from tracer import Tracer
+
 class Normalization(Enum):
     RAW = "raw"
     MIN_MAX = "min_max"
@@ -78,9 +80,18 @@ def create_airline_datasets(sequence_length: int = 12, prediction_length: int = 
 
         :return: A tuple containing the training/testing datasets and the original series
     """
-    #TEST
+    #TEST ORIGINALE
     #original_series = get_airline_passenger_data()
-    original_series = 10.0 * np.arange(150, dtype=np.float64)
+
+    # TEST RETTA INCLINATA
+    #original_series = 10.0 * np.arange(150, dtype=np.float64)
+
+    #TEST RETTA, da provare con normalization.RAW
+    original_series = np.full(150, 0.55, dtype=np.float64)
+
+    #TEST SINUSOIDE
+    #original_series = 50.0 + 20.0 * np.sin(2 * np.pi * np.arange(150) / 12)
+
     original_series = normalization.normalize(original_series)
 
     datasets = []
@@ -113,7 +124,7 @@ def main():
     datasets, original_series = create_airline_datasets(
         sequence_length=SEQUENCE_LENGTH,
         prediction_length=PREDICTION_LENGTH,
-        normalization=Normalization.MIN_MAX
+        normalization=Normalization.RAW
     )
 
     plt.rcParams.update({'font.size': 18})
@@ -150,6 +161,10 @@ def main():
     )
 
     print("Number of trainable parameters: ", sum(p.numel() for p in model.parameters() if p.requires_grad))
+
+
+    X, target = datasets[:1]
+    tracer = Tracer(X, target, epoche=[0, 1])
     
     train_loss, test_loss = train_transformer_model(
         model=model, 
@@ -162,7 +177,8 @@ def main():
         delta=DELTA,
         weight_decay= 0.04349538388049385,
         gamma= 0.9461487353855267,
-        step_size= 175
+        step_size= 175,
+        on_epoch_end=tracer,
     )
     
     model.eval()
@@ -205,24 +221,11 @@ def main():
                 if flat_preds.size > 0:
                     prediction_series[SEQUENCE_LENGTH:SEQUENCE_LENGTH+len(flat_preds)] = flat_preds
 
-            print("\n========== FORECAST RESULTS ==========")
-            print(f"{'Index':>5} {'Original':>12} {'Predicted':>12} {'Split':>10}")
-            train_size = int(TRAIN_PERCENTAGE * len(original_series))
-            for i in range(SEQUENCE_LENGTH, len(original_series)):
-                original = original_series[i]
-                predicted = prediction_series[i]
-                split = "TRAIN" if i < train_size else "TEST"
-                if np.isnan(predicted):
-                    print(f"{i:5d} {original:12.4f} {'---':>12} {split:>10}")
-                else:
-                    print(f"{i:5d} {original:12.4f} {predicted:12.4f} {split:>10}")
-
             plot_series_with_predictions(original_series, prediction_series, train_percentage=TRAIN_PERCENTAGE, ax=axes)
             axes.set_title('Original vs Predicted Series')
             axes.set_ylabel('Passengers')
         
     print(f"Train Loss = {train_loss:.6f}, Test Loss = {test_loss:.6f}")
-    
     plt.tight_layout()
     plt.show()
 

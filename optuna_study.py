@@ -21,7 +21,7 @@ EMBED_SIZE = 4
 # Hyperparameter search-space definitions
 NUM_HEADS_CHOICES = [1, 2, 4]
 BATCH_SIZES = [2, 4, 8, 16, 32]
-EPOCHS = 100
+EPOCHS = 300
 DROPOUT_RANGE = (0.0, 0.30)
 LR_RANGE = (1e-4, 1e-1)
 DECAY_RANGE = (1e-6, 1e-1)
@@ -205,7 +205,7 @@ def objective(trial: optuna.trial.Trial):
 
 if __name__ == "__main__":
     study = optuna.create_study(direction="minimize", study_name="transformer_timeseries")
-    study.optimize(objective, n_trials=50, n_jobs=1)
+    study.optimize(objective, n_trials=300, n_jobs=1)
     optuna.importance.get_param_importances(study)
 
     #print top 20 trial

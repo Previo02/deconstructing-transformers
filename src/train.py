@@ -13,7 +13,7 @@ LEARNING_RATE = 1e-4
 def train_transformer_model(model: TransformerLikeModel, epochs: int, train_data_loader: DataLoader, test_data_loader: DataLoader, verbose: bool = True,
                 teacher_forcing_ratio: float = 1.0, pretrain_seca: bool = True, check_losses: bool = False, delta: bool = False,
                 early_stopping: bool = False, early_stopping_patience: int = 10, early_stopping_min_delta: float = 1e-4,
-                learning_rate: float = LEARNING_RATE, weight_decay: float= 0.01, gamma: float = 0.5, step_size: int = 50) -> Tuple[float, float]:
+                learning_rate: float = LEARNING_RATE, weight_decay: float= 0.01, gamma: float = 0.5, step_size: int = 50, on_epoch_end=None) -> Tuple[float, float]:
 
   device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
   model.to(device)
@@ -25,6 +25,9 @@ def train_transformer_model(model: TransformerLikeModel, epochs: int, train_data
   if pretrain_seca and model.seca is not None:
     model.seca.start()
   # model.seca.freeze()
+
+  if on_epoch_end:
+        on_epoch_end(0, model)
 
   #weight decay standard
   optimizer = optim.AdamW(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
@@ -79,6 +82,9 @@ def train_transformer_model(model: TransformerLikeModel, epochs: int, train_data
 
     if verbose:
       print(f"Epoch {epoch+1}/{epochs}, Loss: {epoch_loss/len(train_data_loader):.4f}")
+    
+    if on_epoch_end:
+        on_epoch_end(epoch + 1, model, loss=ret_train_loss)
 
     if (epoch + 1) % 10 == 0 and check_losses:
       with torch.no_grad():

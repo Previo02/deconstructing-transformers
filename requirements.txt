@@ -5,3 +5,4 @@ xlrd
 matplotlib
 seaborn
 optuna
+scikit-learn

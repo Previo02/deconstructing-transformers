@@ -20,7 +20,6 @@ DELTA = False
 EARLY_STOPPING = False
 
 def main():
-
     model: TransformerLikeModel = TransformerLikeModel.load_model("ristoranti_model.pth", TransformerLikeModel, embed_size=EMBED_SIZE,
         encoder_size=ENCODER_SIZE,
         decoder_size=DECODER_SIZE,
@@ -29,9 +28,10 @@ def main():
         num_head_enc=NUM_HEADS,
         output_len=PREDICTION_LENGTH,
         max_seq_length=SEQUENCE_LENGTH,
+        ff_multiplicator=2,
     )
 
-    df = pd.read_csv('ristorantiGTrend.csv')
+    df = pd.read_csv('restaurant/ristorantiGTrend.csv')
     series = df.iloc[:, 1].values.astype(np.float32)
 
     series = series[:35]

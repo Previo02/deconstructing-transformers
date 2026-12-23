@@ -81,13 +81,13 @@ def plot_cross_attention(att: np.ndarray, input_series: Optional[np.ndarray] = N
         ncols = min(heads, 8) + 1  # show up to 8 heads then aggregate
         fig, axes = plt.subplots(1, ncols, figsize=(figsize[0], 2.0 * ncols))
         for i in range(ncols - 1):
-            ax = axes[i]
+            ax = axes[i] # type: ignore
             im = ax.imshow(att[i], aspect='auto', origin='lower')
             ax.set_title(f'Head {i}')
             ax.set_xlabel('Key positions (encoder)')
             ax.set_ylabel('Query positions (decoder)')
             fig.colorbar(im, ax=ax)
-        ax = axes[-1]
+        ax = axes[-1] # type: ignore
         im = ax.imshow(agg, aspect='auto', origin='lower', cmap='viridis')
         ax.set_title('Aggregated')
         fig.colorbar(im, ax=ax)

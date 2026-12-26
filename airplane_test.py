@@ -164,7 +164,7 @@ def main():
 
 
     X, target = datasets[:1]
-    tracer = Tracer(X, target, epoche=[0, 1])
+    tracer = Tracer(X, target, epoche=[0, 1, 2, 3])
     
     train_loss, test_loss = train_transformer_model(
         model=model, 

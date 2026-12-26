@@ -5,4 +5,3 @@
 doc/Transformer_deconstruction/main.fdb_latexmk
 doc/Transformer_deconstruction/main.fls
 .venv/
-trace_*.txt

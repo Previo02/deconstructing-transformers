@@ -47,7 +47,7 @@ class ScalarExpansionContractiveAutoencoder(nn.Module):
     W = self.encoder.weight / torch.norm(self.encoder.weight, p=2)
 
     # Compute the error
-    total_loss = torch.sum(abs(X- y)) / X.size(0)
+    total_loss = torch.sum(abs(X-y)) / X.size(0)
 
     dh = (h > 0).float() # Hadamard product
     w_sum = torch.sum(W**2, dim=1, keepdim=True)

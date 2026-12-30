@@ -10,23 +10,27 @@ def _fmt(t):
   values = np.array2string(a, precision=4, suppress_small=True, max_line_width=160, threshold=sys.maxsize)
   return f"{stats}\n{values}"
 
-class Tracer:
-  """Scrive su file input, output, pesi e variazioni solo nelle epoche scelte."""
 
-  def __init__(self, X, target, epoche, path="trace_epochs.txt"):
+class Tracer:
+  """Scrive su file solo le differenze (epoca finale - epoca iniziale) di attivazioni e pesi."""
+
+  def __init__(self, X, titolo, epoca_iniziale=0, epoca_finale=50, path="trace_epochs.txt"):
     self.X = X.detach().clone()
-    self.target = target.detach().clone()
-    self.epoche = set(epoche)
+    self.titolo = titolo
+    self.epoca_iniziale = epoca_iniziale
+    self.epoca_finale = epoca_finale
     self.path = path
-    self.precedente = {}  # valori dell'ultima epoca tracciata
-    self.epoca_precedente = None
-    open(path, "w").close()  # svuota il file a ogni esecuzione
+    self.iniziali = None
+    self.scritto = False
 
   def __call__(self, epoca, model, loss=None):
-    if epoca not in self.epoche:
-      return
+    if epoca == self.epoca_iniziale:
+      self.iniziali = self._cattura(model)
+    elif epoca == self.epoca_finale:
+      self._scrivi(self._cattura(model))
 
-    records, handles, chiamate = [], [], {}
+  def _cattura(self, model):
+    records, handles, chiamate = {}, [], {}
 
     def hook_per(nome):
       def hook(module, inputs, output):
@@ -36,7 +40,7 @@ class Tracer:
           valori = valori if isinstance(valori, (tuple, list)) else (valori,)
           for i, v in enumerate(valori):
             if torch.is_tensor(v):
-              records.append((f"{chiave} {tipo}[{i}]", v.detach().cpu().clone()))
+              records[f"{chiave} {tipo}[{i}]"] = v.detach().cpu().clone()
       return hook
 
     for nome, module in model.named_modules():
@@ -48,34 +52,30 @@ class Tracer:
       model.eval()
       with torch.no_grad():
         device = next(model.parameters()).device
-        X = self.X.to(device)
-        pred = model(X).cpu()
+        model(self.X.to(device))
     finally:
       for h in handles:
         h.remove()
       model.train(era_in_training)
 
-    pesi = [(f"peso {n}", p.detach().cpu().clone()) for n, p in model.named_parameters()]
+    for n, p in model.named_parameters():
+      records[f"peso {n}"] = p.detach().cpu().clone()
+    return records
+
+  def _scrivi(self, finali):
+    if self.iniziali is None:
+      raise RuntimeError(f"Epoca {self.epoca_iniziale} mai tracciata: impossibile calcolare le differenze")
 
     with open(self.path, "a", encoding="utf-8") as f:
-      titolo = f"=== Epoca {epoca}"
-      if loss is not None:
-        titolo += f" (loss training {loss:.5f})"
-      print(titolo + " ===", file=f)
-      print(f"Predizione: {pred.flatten().tolist()}   target: {self.target.flatten().tolist()}", file=f)
-
-      voci = [("input.X", self.X.cpu())] + records + pesi
-      for i, (nome, valore) in enumerate(voci):
-        print(f"\n#{i:03d} {nome}\n{_fmt(valore)}", file=f)
-        prima = self.precedente.get(nome)
-        if prima is not None and prima.shape == valore.shape:
-          delta = valore - prima
-          if delta.abs().max() > 0:
-            print(f"differenza dall'epoca {self.epoca_precedente}:\n{_fmt(delta)}", file=f)
-          else:
-            print(f"invariato dall'epoca {self.epoca_precedente}", file=f)
-
+      print(f"=== {self.titolo} | differenze epoca {self.epoca_finale} - epoca {self.epoca_iniziale} ===", file=f)
+      for i, (nome, finale) in enumerate(finali.items()):
+        iniziale = self.iniziali.get(nome)
+        print(f"\n#{i:03d} {nome}", file=f)
+        if iniziale is None or iniziale.shape != finale.shape:
+          print("non confrontabile", file=f)
+          continue
+        delta = finale - iniziale
+        print(_fmt(delta) if delta.abs().max() > 0 else "invariato", file=f)
       print("\n" + "-" * 100 + "\n", file=f)
 
-    self.precedente = dict(voci)
-    self.epoca_precedente = epoca
+    self.scritto = True

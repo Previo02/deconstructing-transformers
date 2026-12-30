@@ -1,20 +1,17 @@
 import torch
 import numpy as np
-from torch.utils.data import DataLoader, TensorDataset, Subset
-
-from typing import Tuple
-from enum import Enum
-import matplotlib.pyplot as plt
 import seaborn as sns
 
+from torch.utils.data import DataLoader, TensorDataset, Subset
+from typing import Tuple
+from enum import Enum
+from tracer import Tracer
 from src.model import TransformerLikeModel
 from src.train import train_transformer_model
 from src.plot_utils import (
     reconstruct_from_deltas,
     flatten_prediction_windows,
 )
-
-from tracer import Tracer
 
 class Normalization(Enum):
     RAW = "raw"
@@ -78,17 +75,7 @@ def create_datasets(normalization: Normalization, series: np.ndarray, sequence_l
 
         :return: A tuple containing the training/testing datasets and the original series
     """
-    #TEST AIRLINE PASSENGER DATA
-    #original_series = get_airline_passenger_data()
-    # TEST RETTA GENERATA, da provare con normalization.RAW
-    #original_series = np.random.uniform(0.5, 5) * np.arange(150, dtype=np.float64) + np.random.uniform(50, 150)
-    #TEST RETTA, da provare con normalization.RAW
-    #original_series = np.full(150, 0.55, dtype=np.float64)
-    #TEST SINUSOIDE
-    #original_series = 50.0 + 20.0 * np.sin(2 * np.pi * np.arange(150) / 12)
-
     original_series = normalization.normalize(series)
-
     datasets = []
     for i in range(0, len(original_series) - sequence_length - prediction_length + 1):
         seq = original_series[i:i + sequence_length].reshape(-1, 1)
@@ -107,9 +94,9 @@ def run(input_series: np.ndarray, run_identifier: str):
     ENCODER_SIZE = 1
     DECODER_SIZE = 1
     SEQUENCE_LENGTH = 12
-    PREDICTION_LENGTH = 1
-    EPOCHS = 300
-    BATCH_SIZE = 16
+    PREDICTION_LENGTH = 2
+    EPOCHS = 100
+    BATCH_SIZE = 12
     DROPOUT = 0.00
     TRAIN_PERCENTAGE = 0.916
     DELTA = False
@@ -130,7 +117,7 @@ def run(input_series: np.ndarray, run_identifier: str):
     train_dataset = Subset(datasets, range(0, train_size))
     test_dataset = Subset(datasets, range(train_size, len(datasets)))
     train_loader = DataLoader(train_dataset, batch_size=BATCH_SIZE, shuffle=True)
-    test_loader = DataLoader(test_dataset, batch_size=BATCH_SIZE, shuffle=True)
+    test_loader = DataLoader(test_dataset, batch_size=BATCH_SIZE, shuffle=False)
     print(f"Train size: {train_size}, Test size: {len(datasets) - train_size}")
 
     model = TransformerLikeModel(
@@ -153,7 +140,7 @@ def run(input_series: np.ndarray, run_identifier: str):
     train_loss, test_loss = train_transformer_model(
         model=model, 
         epochs=EPOCHS, 
-        teacher_forcing_ratio=0.75, 
+        teacher_forcing_ratio=0.9, 
         verbose=True,
         train_data_loader=train_loader, 
         test_data_loader=test_loader,
@@ -161,6 +148,7 @@ def run(input_series: np.ndarray, run_identifier: str):
         delta=DELTA,
         on_epoch_end=tracer,
     )
+
     model.eval()
     with torch.no_grad():
         predictions = []
@@ -183,11 +171,21 @@ def main(n_rette=5):
     rng = np.random.default_rng(42)
     open("trace_epochs.txt", "w").close()
 
+    #TEST AIRLINE PASSENGER DATA
+    #original_series = get_airline_passenger_data()
+    # TEST RETTA GENERATA, da provare con normalization.RAW
+    #original_series = np.random.uniform(0.5, 5) * np.arange(150, dtype=np.float64) + np.random.uniform(50, 150)
+    #TEST RETTA, da provare con normalization.RAW
+    #original_series = np.full(150, 0.55, dtype=np.float64)
+    #TEST SINUSOIDE
+    #original_series = 50.0 + 20.0 * np.sin(2 * np.pi * np.arange(150) / 12)
+
     for run_id in range(n_rette):
+        print(f"Running test, run_id: {run_id}")
         a = rng.uniform(-2.0, 2.0)
         b = rng.uniform(-1.0, 1.0)
-        series = b + a * np.linspace(0, 1, 150)
-        run(series, f"Retta {run_id:03d}: y = {b:.4f} + {a:.4f} * x/149")
+        series = b + a * np.linspace(0, 1, 500)
+        run(series, f"Retta {run_id:03d}: y = {b:.4f} + {a:.4f} * x/150")
 
 if __name__ == "__main__":
     main()

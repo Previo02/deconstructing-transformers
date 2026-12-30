@@ -29,37 +29,14 @@ class Tracer:
     elif epoca == self.epoca_finale:
       self._scrivi(self._cattura(model))
 
+  """
+  Solo parametri learnable, non attivazioni.
+  """
   def _cattura(self, model):
-    records, handles, chiamate = {}, [], {}
-
-    def hook_per(nome):
-      def hook(module, inputs, output):
-        chiamate[nome] = chiamate.get(nome, 0) + 1
-        chiave = f"{nome}#{chiamate[nome]}"
-        for tipo, valori in (("in", inputs), ("out", output)):
-          valori = valori if isinstance(valori, (tuple, list)) else (valori,)
-          for i, v in enumerate(valori):
-            if torch.is_tensor(v):
-              records[f"{chiave} {tipo}[{i}]"] = v.detach().cpu().clone()
-      return hook
-
-    for nome, module in model.named_modules():
-      if nome and not list(module.children()):
-        handles.append(module.register_forward_hook(hook_per(nome)))
-
-    era_in_training = model.training
-    try:
-      model.eval()
-      with torch.no_grad():
-        device = next(model.parameters()).device
-        model(self.X.to(device))
-    finally:
-      for h in handles:
-        h.remove()
-      model.train(era_in_training)
-
-    for n, p in model.named_parameters():
-      records[f"peso {n}"] = p.detach().cpu().clone()
+    records = {}
+    for nome, p in model.named_parameters():
+        if p.requires_grad:
+            records[f"peso {nome}"] = p.detach().cpu().clone()
     return records
 
   def _scrivi(self, finali):

@@ -34,23 +34,21 @@ class ScalarExpansionContractiveAutoencoder(nn.Module):
     for param in self.parameters():
       param.requires_grad = True
 
- 
-  def start(self):
+ #TEST
+  """def start(self):
     with torch.no_grad():
         W_E = self.encoder.weight.detach().clone()
         b_E = self.encoder.bias.detach().clone()
         norm_sq = torch.sum(W_E ** 2)
         W_D = W_E.T / norm_sq
         self.decoder.weight.copy_(W_D)
-        self.decoder.bias.copy_(-W_D @ b_E)
+        self.decoder.bias.copy_(-W_D @ b_E)"""
 
-  
-  #TEST
-  """def start(self):
+  def start(self):
       W_I = self.encoder.weight.data.clone()  # shape: [embed_size, input_size]
       norm_sq = torch.norm(W_I, p=2) ** 2
       W_O = W_I / norm_sq
-      self.decoder.weight.data.copy_(W_O.T)"""
+      self.decoder.weight.data.copy_(W_O.T)
   
   
   """

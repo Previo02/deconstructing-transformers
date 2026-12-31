@@ -24,7 +24,7 @@ def train_transformer_model(model: TransformerLikeModel, epochs: int, train_data
   model.train()
   if pretrain_seca and model.seca is not None:
     model.seca.start()
-  model.seca.freeze()
+    #model.seca.freeze()
 
   if on_epoch_end:
         on_epoch_end(0, model)

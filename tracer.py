@@ -14,8 +14,7 @@ def _fmt(t):
 class Tracer:
   """Scrive su file solo le differenze (epoca finale - epoca iniziale) di attivazioni e pesi."""
 
-  def __init__(self, X, titolo, epoca_iniziale=0, epoca_finale=50, path="trace_epochs.txt"):
-    self.X = X.detach().clone()
+  def __init__(self, titolo, epoca_iniziale=0, epoca_finale=50, path="trace_epochs.txt"):
     self.titolo = titolo
     self.epoca_iniziale = epoca_iniziale
     self.epoca_finale = epoca_finale
@@ -26,7 +25,7 @@ class Tracer:
   def __call__(self, epoca, model, loss=None):
     if epoca == self.epoca_iniziale:
       self.iniziali = self._cattura(model)
-    elif epoca == self.epoca_finale:
+    elif epoca == self.epoca_finale and not self.scritto:
       self._scrivi(self._cattura(model))
 
   """
@@ -44,6 +43,7 @@ class Tracer:
       raise RuntimeError(f"Epoca {self.epoca_iniziale} mai tracciata: impossibile calcolare le differenze")
 
     with open(self.path, "a", encoding="utf-8") as f:
+      print("Sto stampando le differenze tra epoche")
       print(f"=== {self.titolo} | differenze epoca {self.epoca_finale} - epoca {self.epoca_iniziale} ===", file=f)
       for i, (nome, finale) in enumerate(finali.items()):
         iniziale = self.iniziali.get(nome)

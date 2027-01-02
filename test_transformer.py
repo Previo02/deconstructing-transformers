@@ -39,6 +39,7 @@ def run(model, train_dataset, test_dataset, run_identifier):
 
     train_loader = DataLoader(train_dataset, batch_size=BATCH_SIZE, shuffle=True)
     test_loader = DataLoader(test_dataset, batch_size=BATCH_SIZE, shuffle=False)
+
     print(f"Train size: {len(train_dataset)}, "f"Test size: {len(test_dataset)}")
     print("Number of trainable parameters:", sum(p.numel() for p in model.parameters() if p.requires_grad))
 
@@ -56,14 +57,25 @@ def run(model, train_dataset, test_dataset, run_identifier):
         delta=DELTA,
         on_epoch_end=tracer,
     )
-
-    print(f"Train Loss = {train_loss:.6f}, " f"Test Loss = {test_loss:.6f}")
     return train_loss, test_loss
 
-def main(n_rette=100, rette_len=240):
+def main(n_rette=10, rette_len=240):
     torch.manual_seed(42)
     rng = np.random.default_rng(42)
     open("trace_epochs.txt", "w").close()
+
+    model = TransformerLikeModel(
+        embed_size=EMBED_SIZE,
+        encoder_size=ENCODER_SIZE,
+        decoder_size=DECODER_SIZE,
+        output_len=PREDICTION_LENGTH,
+        num_head_enc=NUM_HEADS,
+        num_head_dec_1=NUM_HEADS,
+        num_head_dec_2=NUM_HEADS,
+        dropout=DROPOUT,
+        max_seq_length=SEQUENCE_LENGTH,
+        ff_multiplicator=1
+    )
 
     train_X = []
     train_y = []
@@ -76,10 +88,12 @@ def main(n_rette=100, rette_len=240):
         #b = rng.uniform(-1.0, 1.0)
         #series = b + a * np.linspace(0, 1, rette_len)
 
-        #240 sinusoidi
+        #10 sinusoidi da 240 punti
         ampiezza = rng.choice([10.0, 15.0])
         periodo = rng.choice([12, 24, 48])
         series = 50.0 + ampiezza * np.sin(2 * np.pi * np.arange(rette_len) / periodo)
+        print("\n--- TRAINING ---")
+        print(f"Retta {run_id:03d}: "f"Sinusoide, ampiezza {ampiezza}, periodo {periodo}")
 
         """datasets, _ = create_datasets(
             normalization=Normalization.RAW,
@@ -96,11 +110,11 @@ def main(n_rette=100, rette_len=240):
         test_X.append(test_subset[:][0])
         test_y.append(test_subset[:][1])"""
 
-         #Test divisione train/test, test solo su punti non nel training set.
+        #Test divisione train/test, test solo su punti non nel training set.
         cut = int(TRAIN_PERCENTAGE * len(series))
         train_series = series[:cut]
         train_data, _ = create_datasets(
-            Normalization.RAW,
+            Normalization.MIN_MAX,
             train_series,
             SEQUENCE_LENGTH,
             PREDICTION_LENGTH
@@ -108,7 +122,7 @@ def main(n_rette=100, rette_len=240):
 
         test_series = series[cut - SEQUENCE_LENGTH:]
         test_data, _ = create_datasets(
-            Normalization.RAW,
+            Normalization.MIN_MAX,
             test_series,
             SEQUENCE_LENGTH,
             PREDICTION_LENGTH
@@ -117,34 +131,15 @@ def main(n_rette=100, rette_len=240):
         train_y.append(train_data.tensors[1])
         test_X.append(test_data.tensors[0])
         test_y.append(test_data.tensors[1])
-        print(f"Retta {run_id:03d}: "f"Sinusoide, ampiezza {ampiezza}, periodo {periodo}")
-   
-    train_dataset = TensorDataset(torch.cat(train_X, dim=0), torch.cat(train_y, dim=0))
-    test_dataset = TensorDataset(torch.cat(test_X, dim=0), torch.cat(test_y, dim=0))
-    print("\n--- DATASET COMPLESSIVO ---")
-    print("Training samples:", len(train_dataset))
-    print("Test samples:", len(test_dataset))
+        train_dataset = TensorDataset(torch.cat(train_X, dim=0), torch.cat(train_y, dim=0))
+        test_dataset = TensorDataset(torch.cat(test_X, dim=0), torch.cat(test_y, dim=0))
 
-    model = TransformerLikeModel(
-        embed_size=EMBED_SIZE,
-        encoder_size=ENCODER_SIZE,
-        decoder_size=DECODER_SIZE,
-        output_len=PREDICTION_LENGTH,
-        num_head_enc=NUM_HEADS,
-        num_head_dec_1=NUM_HEADS,
-        num_head_dec_2=NUM_HEADS,
-        dropout=DROPOUT,
-        max_seq_length=SEQUENCE_LENGTH,
-        ff_multiplicator=1
-    )
-
-    print("\n--- TRAINING TRANSFORMER ---")
-    run(
-        model=model,
-        train_dataset=train_dataset,
-        test_dataset=test_dataset,
-        run_identifier=f"Training su {n_rette} rette"
-    )
+        run(
+            model=model,
+            train_dataset=train_dataset,
+            test_dataset=test_dataset,
+            run_identifier=f"Training su {n_rette} rette"
+        )
 
 if __name__ == "__main__":
     main()

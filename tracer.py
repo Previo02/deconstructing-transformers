@@ -43,7 +43,6 @@ class Tracer:
       raise RuntimeError(f"Epoca {self.epoca_iniziale} mai tracciata: impossibile calcolare le differenze")
 
     with open(self.path, "a", encoding="utf-8") as f:
-      print("Sto stampando le differenze tra epoche")
       print(f"=== {self.titolo} | differenze epoca {self.epoca_finale} - epoca {self.epoca_iniziale} ===", file=f)
       for i, (nome, finale) in enumerate(finali.items()):
         iniziale = self.iniziali.get(nome)

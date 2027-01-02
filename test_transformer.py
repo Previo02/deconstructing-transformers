@@ -60,7 +60,7 @@ def run(model, train_dataset, test_dataset, run_identifier):
     print(f"Train Loss = {train_loss:.6f}, " f"Test Loss = {test_loss:.6f}")
     return train_loss, test_loss
 
-def main(n_rette=100, rette_len=156):
+def main(n_rette=100, rette_len=240):
     torch.manual_seed(42)
     rng = np.random.default_rng(42)
     open("trace_epochs.txt", "w").close()
@@ -71,9 +71,15 @@ def main(n_rette=100, rette_len=156):
     test_y = []
 
     for run_id in range(n_rette):
-        a = rng.uniform(-2.0, 2.0)
-        b = rng.uniform(-1.0, 1.0)
-        series = b + a * np.linspace(0, 1, rette_len)
+        #156 rette
+        #a = rng.uniform(-2.0, 2.0)
+        #b = rng.uniform(-1.0, 1.0)
+        #series = b + a * np.linspace(0, 1, rette_len)
+
+        #240 sinusoidi
+        ampiezza = rng.choice([10.0, 15.0])
+        periodo = rng.choice([12, 24, 48])
+        series = 50.0 + ampiezza * np.sin(2 * np.pi * np.arange(rette_len) / periodo)
 
         """datasets, _ = create_datasets(
             normalization=Normalization.RAW,
@@ -100,12 +106,6 @@ def main(n_rette=100, rette_len=156):
             PREDICTION_LENGTH
         )
 
-        """
-        156 punti totali
-        142 punti train
-        12 punti da predirre
-        12 punti gia osservati su cui predirre
-        """
         test_series = series[cut - SEQUENCE_LENGTH:]
         test_data, _ = create_datasets(
             Normalization.RAW,
@@ -117,7 +117,7 @@ def main(n_rette=100, rette_len=156):
         train_y.append(train_data.tensors[1])
         test_X.append(test_data.tensors[0])
         test_y.append(test_data.tensors[1])
-        print(f"Retta {run_id:03d}: "f"a={a:.4f}, b={b:.4f}")
+        print(f"Retta {run_id:03d}: "f"Sinusoide, ampiezza {ampiezza}, periodo {periodo}")
    
     train_dataset = TensorDataset(torch.cat(train_X, dim=0), torch.cat(train_y, dim=0))
     test_dataset = TensorDataset(torch.cat(test_X, dim=0), torch.cat(test_y, dim=0))
